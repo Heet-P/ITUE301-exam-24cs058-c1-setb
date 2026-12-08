@@ -388,6 +388,45 @@ Demo logins (password `password123`): patient@medislot.com, doctor@medislot.com,
 31. **Why compound indexes?** `{doctorId,date,timeSlot}` makes the clash query fast; `{patientId,date:-1}` matches the "my appointments newest first" query.
 32. **`async/await` vs promises?** Same thing; `await` pauses the function until the promise resolves, making code read top-to-bottom. Used in controllers and `apiFetch`.
 
+### Common short questions (quick answers)
+
+**What is lazy loading?** Loading code only when it is needed. `React.lazy(() => import('./pages/DoctorPanel'))` makes Vite put `DoctorPanel` in its own JS file, downloaded the first time that route is opened. `Suspense` shows "Loading doctor tools…" while it downloads. Evidence: `npm run build` lists a separate `DoctorPanel-*.js`, and the Network tab loads it only on `/doctor`.
+
+**HTTP status codes used in this project:**
+
+| Code | Meaning | Where it happens here |
+|---|---|---|
+| 200 OK | Request worked, here is the data | login, list doctors, my appointments, cancel, status change |
+| 201 Created | Request worked and a new record was created | register, book appointment |
+| 400 Bad Request | The client sent something invalid | bad date/slot/doctorId (`validateAppointment`), doctor unavailable, cancelling a non-booked appointment, skipped/backward status move, schema validation error, invalid ObjectId |
+| 401 Unauthorized | Not logged in: token missing, invalid or expired (or wrong password) | `authGuard`, `login` |
+| 403 Forbidden | Logged in, but not allowed | wrong role (`authorize`), cancelling someone else's appointment |
+| 404 Not Found | Route or record does not exist | unknown URL (`notFound`), unknown appointment/doctor id |
+| 409 Conflict | Clashes with existing data | slot already booked, email already registered |
+| 500 Internal Server Error | Unexpected server bug | `errorHandler` fallback with a generic message (no stack trace) |
+
+**Why 400 and not 500 for bad input?** 4xx means the client made the mistake and can fix it; 5xx means the server failed. Returning the right class tells the frontend whether to show a form error or a "try again later" message.
+
+**Why 401 and 403 are different:** 401 = "who are you?" (identity missing or wrong). 403 = "I know who you are, but you may not do this."
+
+**Why 201 for booking and 200 for cancel?** Booking creates a new resource (201). Cancel changes an existing one (200).
+
+**Why do we do X?** (answer pattern for any code section: say what it does, then the problem it prevents)
+- *`select: false` on password:* the hash never appears in query results by accident.
+- *`bcrypt.hash(password, 10)`:* one-way salted hash; 10 = cost factor (slower to brute force).
+- *Same message for wrong email and wrong password:* does not reveal which accounts exist.
+- *Server computes `fee` and `appointmentNo`:* the client cannot be trusted to set prices.
+- *Register ignores `role`:* otherwise anyone could make themselves a doctor or admin.
+- *`validateAppointment` before the controller:* cheap checks answer 400 without touching the database.
+- *`toUtcMidnight(date)`:* two bookings on the same day compare equal in the clash check.
+- *`await` the DB calls but not the event `emit`:* the reminder must not delay the response.
+- *`cache.del('doctors:all')` on PATCH:* otherwise users would see stale availability for up to 60 s.
+- *Derived `payableFee` instead of state:* one source of truth, cannot go out of sync.
+- *`finally { setLoading(false) }`:* loading ends on both success and failure.
+- *`ProtectedRoute` outside `Suspense`:* wrong-role users are redirected before the chunk is downloaded.
+- *`AppointmentCard` never calls the API:* reusable, only displays and reports events upward.
+- *Update state from the cancel response:* no extra request and the UI changes instantly.
+
 ---
 
 ## 12. Known Limitations
