@@ -102,7 +102,10 @@ The request log line (64 ms) appears before `[REMINDER] done` (about 2 s later).
 
 ## 9. Scaling analysis (Task 5d)
 
-With 3 instances behind a load balancer, each instance has its own `node-cache`, so a doctor toggling availability clears only one cache and the other two keep serving stale data for up to 60 s; replace it with a shared Redis cache. The in-process `EventEmitter` only reaches listeners in the same instance and loses queued reminders if that instance restarts; replace it with a message queue (Redis/BullMQ or RabbitMQ) with a separate worker. The slot-clash `findOne` is check-then-insert, so two patients hitting different instances at the same moment can both pass the check and double-book; add a **unique partial index** on `{doctorId, date, timeSlot}` (where status is not cancelled) so MongoDB rejects the second write and the API returns 409. All three problems come from keeping state inside one process; stateless services keep state (cache, queue, locks) in shared external stores so any instance can serve any request.
+1. **node-cache:** each instance has its own memory, so after a doctor toggles availability only one instance's cache is cleared and the other two serve stale data for up to 60 s. Replace it with a shared **Redis** cache.
+2. **EventEmitter:** events stay inside the instance that emitted them and are lost if it restarts, so reminders can be dropped or unevenly handled. Replace it with a **message queue** (BullMQ/Redis or RabbitMQ) and a separate worker.
+3. **Slot-clash check:** `findOne` then `create` is check-then-insert, so two patients on different instances can both pass the check and double-book. Add a **unique partial index** on `{doctorId, date, timeSlot}` (status not cancelled) so MongoDB rejects the second write and the API returns 409.
+4. **Stateless design:** all three problems come from keeping state inside one process. A stateless service keeps cache, queue and uniqueness in shared external stores, so any instance can serve any request and instances can be added or removed freely.
 
 ## 10. Error mapping (Task 4)
 
