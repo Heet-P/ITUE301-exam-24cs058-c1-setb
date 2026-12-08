@@ -43,16 +43,17 @@ Everything below describes the code that actually exists in this repository.
 | 2.5 | Two combined client-side filters, no new request | Implemented | `MyAppointmentsPage.jsx` (`visibleAppointments`) |
 | 2.6 | `onCancel` → PATCH cancel, update state from response | Implemented | `MyAppointmentsPage.jsx` (`handleCancel`) |
 | 2.7 | Book form → POST, show `appointmentNo` or server error | Implemented | `BookAppointmentPage.jsx` (`handleSubmit`) |
-| 2.8 | `DoctorPanel` via `React.lazy` + `Suspense`, fallback "Loading doctor tools…"; non-doctor redirected to `/my-appointments` | Implemented | `App.jsx`, `ProtectedRoute.jsx` (`role` prop) |
+| 2.8 | `DoctorPanel` via `React.lazy` + `Suspense`, fallback "Loading doctor tools…"; non-doctor redirected to `/my-appointments` (the paper only needs a heading and placeholder; the panel goes further, see 3.10) | Implemented | `App.jsx`, `ProtectedRoute.jsx` (`role` prop) |
 | 2.9 | Bundle size before/after (README), separate chunk | Implemented | `README.md` §6, `docs/*.txt` |
 | 2.10 | Screenshots of build output and Slow 3G network tab | **Not done by me** – you must take them (see §12) | – |
 | **Task 3** | | | |
-| 3.1 | 8 endpoints at `/api/v1` | Implemented | `backend/routes/*` |
+| 3.1 | 8 endpoints at `/api/v1` | Implemented (plus one extra, `GET /appointments`, see 3.10) | `backend/routes/*` |
 | 3.2 | `requestLogger` (global, `res.on('finish')`) | Implemented | `middleware/requestLogger.js` |
 | 3.3 | `authGuard` (401 if missing/invalid/expired; `req.user={id,role}`) | Implemented | `middleware/authGuard.js` |
 | 3.4 | `authorize(...roles)` → 403 | Implemented | `middleware/authorize.js` |
 | 3.5 | `validateAppointment` → 400 before DB | Implemented | `middleware/validateAppointment.js` |
 | 3.6 | 404 handler + global error handler registered last, no stack trace | Implemented | `middleware/notFound.js`, `errorHandler.js`, `server.js` |
+| 3.10 | Extra (not in paper): doctors can list all appointments and move each to the next status from the Doctor Panel | Implemented | `appointmentController.listAllAppointments`, `pages/DoctorPanel.jsx` |
 | 3.7 | Password hash never returned | Implemented | `select:false` + explicit response objects in `authController.js` |
 | 3.8 | Richardson level in README | Implemented | `README.md` §5 |
 | 3.9 | Register ignores client role | Implemented | `authController.register` |
@@ -167,7 +168,7 @@ flowchart TD
 | `BookAppointmentPage` | `pages/BookAppointmentPage.jsx` | Booking form, live fee | none | `doctors, loadingDoctors, doctorId, date, timeSlot, visitType, result, submitting` | `handleSubmit` | `GET /doctors`, `POST /appointments` | `App.jsx` |
 | `MyAppointmentsPage` | `pages/MyAppointmentsPage.jsx` | List, filter, cancel | none | `appointments, loading, error, actionError, statusFilter, typeFilter` | `handleCancel`, `handleUnauthorized` | `GET /appointments/my`, `PATCH /appointments/:id/cancel` | `App.jsx` |
 | `AdminNotice` | `pages/AdminNotice.jsx` | Static notice: admin role has no features | none | none | – | none | `App.jsx` (route `/admin`, `role="admin"`) |
-| `DoctorPanel` | `pages/DoctorPanel.jsx` | Heading + placeholder | none | none | – | none | `App.jsx` via `React.lazy` |
+| `DoctorPanel` | `pages/DoctorPanel.jsx` | Table of all appointments; button moves a row to its next status | none | `appointments, loading, error, actionError, updatingId` | `moveToNextStatus`, `handleUnauthorized`, `formatDate` | `GET /appointments`, `PATCH /appointments/:id/status` | `App.jsx` via `React.lazy` |
 
 **Props flow:** `MyAppointmentsPage` owns the data and passes each field plus `handleCancel` down as `onCancel`. The card calls `onCancel(appointmentNo)` (an event travels **up**), the page finds the `_id`, calls the API and updates its own state (data travels **down** again).
 
@@ -187,6 +188,7 @@ Every request first passes the global `requestLogger`. Routes below show the ext
 | GET | `/api/v1/appointments/my` | `appointmentRoutes.js` (`authGuard`, `authorize('patient')`) | `myAppointments` | Appointment | – | 200 `{appointments}` | Own list |
 | PATCH | `/api/v1/appointments/:id/cancel` | `appointmentRoutes.js` (`authGuard`) | `cancelAppointment` | Appointment | `:id` | 200 `{appointment}` | Cancel (owner check inside controller → 403) |
 | PATCH | `/api/v1/appointments/:id/status` | `appointmentRoutes.js` (`authGuard`, `authorize('doctor')`) | `updateStatus` | Appointment | `:id`, optional `{status}` | 200 `{appointment}` | Next status |
+| GET | `/api/v1/appointments` | `appointmentRoutes.js` (`authGuard`, `authorize('doctor')`) | `listAllAppointments` | Appointment (populates patient and doctor name) | – | 200 `{appointments}` | Doctor Panel list (extra endpoint) |
 
 Error codes: 400 validation/business rule, 401 missing/bad token or wrong password, 403 wrong role/not owner, 404 unknown route/record, 409 duplicate/slot taken, 500 anything unexpected (generic message).
 
@@ -318,6 +320,7 @@ There is no link between a doctor-role `User` and a `Doctor` document (the paper
 | Seed script creates doctor/admin users | Register must ignore `role` | Allow role in register | privilege escalation |
 | Plain CSS, one stylesheet | Small app, native CSS preferred | CSS modules/Tailwind | not needed |
 | Extra `/admin` notice page; wrong-role redirects use `homePathFor(role)` | Paper defines an admin role but no admin features, so an admin landed on a patient page and saw a misleading error | Leave admin on `/my-appointments`; or redirect all wrong roles to `/my-appointments` | Misleading error; and a role check there would redirect admin to itself forever |
+| Added `GET /appointments` (doctor only) and a working Doctor Panel | Scenario says doctors move patients through the visit; the status endpoint needed a screen and a list to act on | Keep the placeholder panel the paper asks for | Visit flow would be unusable from the UI; chosen for a better demo at the cost of one extra endpoint and about 100 lines |
 | Any doctor-role user can update any doctor/appointment | Schemas have no User↔Doctor link | Add `userId` to Doctor | not in the paper's entity list |
 | Status endpoint accepts optional `{status}` | Paper says "next status" *and* "backward or skipped move returns 400" | Only auto-advance | skip/backward couldn't be tested |
 
@@ -364,7 +367,7 @@ Demo logins (password `password123`): patient@medislot.com, doctor@medislot.com,
 7. **Why is `AppointmentCard` presentational?** Same card is reusable and testable; the page owns data and side effects.
 8. **How does `ProtectedRoute` work?** Reads `token` from context; if missing returns `<Navigate to="/" />`; with `role` prop it also checks `role`; otherwise renders children.
 9. **What does `React.lazy` do and how do you prove it?** It loads a component with a dynamic `import()` only when first rendered. `npm run build` shows a separate `DoctorPanel-*.js` file and the Network tab shows it downloading only on `/doctor`.
-10. **Did lazy loading reduce the main bundle?** No (268.76 → 270.36 kB) because the panel is tiny; it only matters for large components.
+10. **Did lazy loading reduce the main bundle?** Slightly: 271.01 → 270.40 kB, with the panel in its own 2.55 kB chunk. Gzip totals are about the same. It matters more as the doctor-only code grows.
 11. **Why `Link` instead of `<a>`?** `Link` changes the URL with the History API without a full page reload.
 12. **How does authentication work?** Login verifies the bcrypt hash and signs a JWT `{id, role}` valid 1 h. The client sends it as `Authorization: Bearer`. `authGuard` verifies the signature and expiry.
 13. **bcrypt vs encryption?** bcrypt is a one-way salted hash; you can only compare, not decrypt. `select:false` also keeps it out of queries.
@@ -435,7 +438,8 @@ Demo logins (password `password123`): patient@medislot.com, doctor@medislot.com,
 - **Timings:** MISS/HIT numbers in the README were measured with `curl`, not Postman; re-record in Postman for the report.
 - **Bundle:** main bundle did not get smaller with lazy loading (explained in README §6).
 - **Doctor ↔ Doctor document link:** none (per the paper's schemas), so any doctor-role user can manage any doctor/appointment.
-- **DoctorPanel** is only a heading + placeholder (as required); there is no UI calling `PATCH .../status` or `PATCH /doctors/:id`. Those endpoints were tested with curl only.
+- **DoctorPanel** goes beyond the paper (which asks only for a heading and placeholder): it lists all appointments and moves each to the next status. There is still no UI for `PATCH /doctors/:id` (availability toggle); that endpoint was tested with curl and Thunder Client only.
+- **Doctor panel access:** any doctor-role user sees every appointment and can advance any of them (no User↔Doctor link in the schemas).
 - **Admin role** exists in the schema but has no features (none requested). Admin login lands on `/admin`, a notice page saying so. This page and route are an addition beyond the paper's route table. A non-patient who opens `/my-appointments` by URL sees "This page is for patient accounts only." (the API returns 403).
 - **Race condition** in the slot check remains (see §6/§9 and README §9); no unique partial index was added.
 - **Tests:** no automated test suite. I manually tested every endpoint with `curl` (success + 400/401/403/404/409 paths, status flow, cache MISS/HIT/invalidation) and the UI with a headless Chromium run (login, protected redirects, booking, duplicate-slot error, filters, cancel with no re-fetch, 401 logout, lazy chunk only loading for doctors, mobile width). Real Postman/Thunder Client runs were not done.
