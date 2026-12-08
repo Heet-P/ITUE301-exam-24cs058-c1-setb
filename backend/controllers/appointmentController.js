@@ -67,7 +67,7 @@ async function myAppointments(req, res) {
 async function listAllAppointments(req, res) {
   const appointments = await Appointment.find()
     .sort({ date: 1, timeSlot: 1 })
-    .populate('patientId', 'name phone')
+    .populate('patientId', 'name')
     .populate('doctorId', 'name specialization');
 
   res.json({ success: true, appointments });
