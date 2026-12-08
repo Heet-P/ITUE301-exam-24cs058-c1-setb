@@ -67,8 +67,8 @@ Raw output is in `docs/build-before-lazy.txt` and `docs/build-after-lazy.txt`.
 
 | Build | Main JS bundle | Gzip | Extra chunks |
 |---|---|---|---|
-| Before lazy loading (static `import DoctorPanel`) | 268.25 kB | 84.96 kB | none |
-| After lazy loading (`React.lazy` + `Suspense`) | 269.96 kB | 85.65 kB | `DoctorPanel-*.js` 0.27 kB |
+| Before lazy loading (static `import DoctorPanel`) | 268.76 kB | 85.12 kB | none |
+| After lazy loading (`React.lazy` + `Suspense`) | 270.36 kB | 85.78 kB | `DoctorPanel-*.js` 0.27 kB |
 
 Honest note: the main bundle did **not** shrink. `DoctorPanel` is only a heading and a placeholder (0.27 kB), so splitting it out saves nothing, and `lazy`/`Suspense` add a small amount of code. The benefit is architectural: with a real doctor dashboard the heavy code would stay out of the patient's initial download. The Network tab shows the chunk is requested only when a doctor opens `/doctor` (a patient visiting `/doctor` is redirected before the chunk loads).
 
