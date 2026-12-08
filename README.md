@@ -55,6 +55,7 @@ npm run build            # production build (used for the bundle table)
 | GET | `/appointments/my` | Patient | Own appointments, newest first, doctor populated |
 | PATCH | `/appointments/:id/cancel` | Owner only | Cancel a `booked` appointment (403 if not owner) |
 | PATCH | `/appointments/:id/status` | Doctor | Move to the next status (forward only) |
+| GET | `/appointments` | Doctor | List all appointments for the Doctor Panel (extra endpoint beyond the 8 required) |
 
 ## 5. Richardson Maturity Model
 
@@ -67,10 +68,10 @@ Raw output is in `docs/build-before-lazy.txt` and `docs/build-after-lazy.txt`.
 
 | Build | Main JS bundle | Gzip | Extra chunks |
 |---|---|---|---|
-| Before lazy loading (static `import DoctorPanel`) | 268.76 kB | 85.12 kB | none |
-| After lazy loading (`React.lazy` + `Suspense`) | 270.36 kB | 85.78 kB | `DoctorPanel-*.js` 0.27 kB |
+| Before lazy loading (static `import DoctorPanel`) | 271.01 kB | 85.45 kB | none |
+| After lazy loading (`React.lazy` + `Suspense`) | 270.40 kB | 85.79 kB | `DoctorPanel-*.js` 2.55 kB (1.00 kB gzip) |
 
-Honest note: the main bundle did **not** shrink. `DoctorPanel` is only a heading and a placeholder (0.27 kB), so splitting it out saves nothing, and `lazy`/`Suspense` add a small amount of code. The benefit is architectural: with a real doctor dashboard the heavy code would stay out of the patient's initial download. The Network tab shows the chunk is requested only when a doctor opens `/doctor` (a patient visiting `/doctor` is redirected before the chunk loads).
+The main bundle shrinks by about 0.6 kB because `DoctorPanel` moved into its own 2.55 kB chunk; the gzip total is about the same. The saving is small because the panel is a small page; the benefit grows with the size of the doctor-only code, which patients never download. The Network tab shows the chunk is requested only when a doctor opens `/doctor` (a patient visiting `/doctor` is redirected before the chunk loads).
 
 ## 7. Cache response times (Task 5b)
 
