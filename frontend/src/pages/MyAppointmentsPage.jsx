@@ -32,7 +32,11 @@ export default function MyAppointmentsPage() {
           handleUnauthorized();
           return;
         }
-        setError('Unable to load your appointments. Please try again.');
+        setError(
+          err.status === 403
+            ? 'This page is for patient accounts only.'
+            : 'Unable to load your appointments. Please try again.'
+        );
       } finally {
         setLoading(false);
       }
