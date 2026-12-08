@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../services/api';
+import { homePathFor } from '../utils/homePath';
 
 export default function LoginPage() {
   const { token, role, login } = useAuth();
@@ -13,7 +14,7 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // Already logged in: go straight to the right page
-  if (token) return <Navigate to={role === 'doctor' ? '/doctor' : '/my-appointments'} replace />;
+  if (token) return <Navigate to={homePathFor(role)} replace />;
 
   function handleChange(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
@@ -34,7 +35,7 @@ export default function LoginPage() {
           body: { email: form.email, password: form.password },
         });
         login(data.token, data.user);
-        navigate(data.user.role === 'doctor' ? '/doctor' : '/my-appointments');
+        navigate(homePathFor(data.user.role));
       }
     } catch (error) {
       setMessage({ type: 'error', text: error.message });

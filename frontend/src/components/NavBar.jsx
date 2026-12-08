@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { homePathFor } from '../utils/homePath';
 
 export default function NavBar() {
   const { user, token, role, logout } = useAuth();
@@ -12,7 +13,7 @@ export default function NavBar() {
 
   return (
     <nav className="navbar">
-      <Link to={token ? (role === 'doctor' ? '/doctor' : '/my-appointments') : '/'} className="brand">
+      <Link to={token ? homePathFor(role) : '/'} className="brand">
         Medi<span>Slot</span>
       </Link>
 
