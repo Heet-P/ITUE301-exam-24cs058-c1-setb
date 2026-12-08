@@ -97,13 +97,13 @@ export default function DoctorPanel() {
             <tbody>
               {appointments.map((a) => (
                 <tr key={a._id}>
-                  <td className="appointment-no">{a.appointmentNo}</td>
-                  <td>{a.patientId?.name ?? 'Unknown'}</td>
-                  <td>{a.doctorId?.name ?? 'Unknown'}</td>
-                  <td>{formatDate(a.date)}</td>
-                  <td>{a.timeSlot}</td>
-                  <td><span className="pill pill-plain">{a.status}</span></td>
-                  <td>
+                  <td data-label="Appointment" className="appointment-no">{a.appointmentNo}</td>
+                  <td data-label="Patient">{a.patientId?.name ?? 'Unknown'}</td>
+                  <td data-label="Doctor">{a.doctorId?.name ?? 'Unknown'}</td>
+                  <td data-label="Date">{formatDate(a.date)}</td>
+                  <td data-label="Time">{a.timeSlot}</td>
+                  <td data-label="Status"><span className="pill pill-plain">{a.status}</span></td>
+                  <td data-label="Action">
                     {NEXT_STATUS[a.status] ? (
                       <button
                         className="btn btn-primary btn-small"
