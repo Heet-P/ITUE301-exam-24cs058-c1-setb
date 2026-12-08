@@ -63,6 +63,16 @@ async function myAppointments(req, res) {
   res.json({ success: true, appointments });
 }
 
+// GET /api/v1/appointments - doctors see every appointment (earliest first) to run the visit flow
+async function listAllAppointments(req, res) {
+  const appointments = await Appointment.find()
+    .sort({ date: 1, timeSlot: 1 })
+    .populate('patientId', 'name phone')
+    .populate('doctorId', 'name specialization');
+
+  res.json({ success: true, appointments });
+}
+
 // PATCH /api/v1/appointments/:id/cancel
 async function cancelAppointment(req, res) {
   const appointment = await Appointment.findById(req.params.id);
@@ -111,4 +121,4 @@ async function updateStatus(req, res) {
   res.json({ success: true, appointment });
 }
 
-module.exports = { bookAppointment, myAppointments, cancelAppointment, updateStatus };
+module.exports = { bookAppointment, myAppointments, listAllAppointments, cancelAppointment, updateStatus };
