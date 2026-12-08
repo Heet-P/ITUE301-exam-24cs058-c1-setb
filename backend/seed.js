@@ -3,11 +3,13 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const User = require('./models/User');
 const Doctor = require('./models/Doctor');
+const Appointment = require('./models/Appointment');
 
-// Run with: npm run seed  (clears Users and Doctors, then inserts demo data)
+// Run with: npm run seed  (clears Users, Doctors and Appointments, then inserts demo data)
 async function seed() {
   await mongoose.connect(process.env.MONGO_URI);
 
+  await Appointment.deleteMany({});
   await Doctor.deleteMany({});
   await User.deleteMany({});
 
