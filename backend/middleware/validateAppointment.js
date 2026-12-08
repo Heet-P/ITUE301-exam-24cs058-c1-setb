@@ -3,7 +3,7 @@ const { TIME_SLOTS, VISIT_TYPES } = require('../utils/constants');
 
 // Validates the POST /appointments body and answers 400 before any database call.
 function validateAppointment(req, res, next) {
-  const { doctorId, date, timeSlot, visitType } = req.body;
+  const { doctorId, date, timeSlot, visitType } = req.body || {};
   const errors = [];
 
   if (!mongoose.isValidObjectId(doctorId)) {

@@ -97,7 +97,7 @@ async function updateStatus(req, res) {
     return res.status(400).json({ success: false, message: `Cannot change a ${appointment.status} appointment` });
   }
   // If the client names a target status, it must be exactly the next one
-  if (req.body.status && req.body.status !== nextStatus) {
+  if (req.body?.status && req.body?.status !== nextStatus) {
     return res.status(400).json({
       success: false,
       message: `Invalid move: ${appointment.status} can only move to ${nextStatus}`,

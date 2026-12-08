@@ -4,7 +4,7 @@ const User = require('../models/User');
 
 // POST /api/v1/auth/register - role is always 'patient', whatever the client sends
 async function register(req, res) {
-  const { name, email, password, phone } = req.body;
+  const { name, email, password, phone } = req.body || {};
 
   if (!password || password.length < 6) {
     return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
@@ -22,7 +22,7 @@ async function register(req, res) {
 
 // POST /api/v1/auth/login - returns a JWT (id + role) valid for 1 hour
 async function login(req, res) {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
 
   if (!email || !password) {
     return res.status(400).json({ success: false, message: 'Email and password are required' });
