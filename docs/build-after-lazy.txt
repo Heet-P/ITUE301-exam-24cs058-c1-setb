@@ -1,4 +1,4 @@
 dist/index.html                        0.45 kB │ gzip:  0.29 kB
-dist/assets/index-D2UZwuLH.css         3.94 kB │ gzip:  1.36 kB
-dist/assets/DoctorPanel-BGeW49y8.js    0.27 kB │ gzip:  0.21 kB
-dist/assets/index-Bcbczf_C.js        270.36 kB │ gzip: 85.78 kB
+dist/assets/index-B1iohOzt.css         4.51 kB │ gzip:  1.50 kB
+dist/assets/DoctorPanel-DwpiSBWY.js    2.55 kB │ gzip:  1.00 kB
+dist/assets/index-ehJcAqX0.js        270.40 kB │ gzip: 85.79 kB
