@@ -129,3 +129,12 @@ input:focus, select:focus, button:focus-visible {
   .nav-links { order: 3; flex-basis: 100%; }
   .page { padding: 1.25rem 1rem; }
 }
+
+/* Doctor panel table */
+.table-wrap { padding: 0; overflow-x: auto; margin-top: 1rem; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th { text-align: left; padding: 0.7rem 1rem; background: var(--bg-soft); border-bottom: 1px solid var(--border); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.table td { padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table tr:last-child td { border-bottom: none; }
+.pill-plain { background: var(--bg-soft); color: var(--text); border: 1px solid var(--border); }
+.btn-small { padding: 0.35rem 0.75rem; font-size: 0.85rem; }
