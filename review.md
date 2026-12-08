@@ -30,7 +30,7 @@ Everything below describes the code that actually exists in this repository.
 | 1.3 | Status coloured pill using a colour-map object | Implemented | `AppointmentCard.jsx` (`STATUS_COLORS`) |
 | 1.4 | "VIDEO" tag only for video | Implemented | `AppointmentCard.jsx` |
 | 1.5 | "Cancel" button only when `booked`, calls `onCancel(appointmentNo)` | Implemented | `AppointmentCard.jsx` |
-| 1.6 | Routes `/`, `/book`, `/my-appointments`, `/doctor`; NavBar with `Link` | Implemented | `App.jsx`, `NavBar.jsx` |
+| 1.6 | Routes `/`, `/book`, `/my-appointments`, `/doctor`; NavBar with `Link` | Implemented (plus an extra `/admin` notice route, see §9) | `App.jsx`, `NavBar.jsx` |
 | 1.7 | `AuthContext` `{user, token, role}` + `login()`/`logout()` | Implemented | `context/AuthContext.jsx` |
 | 1.8 | `ProtectedRoute` redirects no-token users to `/` | Implemented | `components/ProtectedRoute.jsx` |
 | 1.9 | Book form with controlled inputs; live "Payable fee: ₹___" derived during render | Implemented | `pages/BookAppointmentPage.jsx` |
@@ -133,7 +133,8 @@ AWDF-Exam/
         ├── context/AuthContext.jsx
         ├── services/api.js fetch helper
         ├── components/     NavBar, ProtectedRoute, AppointmentCard
-        ├── pages/          LoginPage, BookAppointmentPage, MyAppointmentsPage, DoctorPanel
+        ├── pages/          LoginPage, BookAppointmentPage, MyAppointmentsPage, DoctorPanel, AdminNotice
+        ├── utils/homePath.js   homePathFor(role): patient→/my-appointments, doctor→/doctor, admin→/admin
         └── styles/index.css
 ```
 
@@ -159,12 +160,13 @@ flowchart TD
 | Component | File | Purpose | Props | State | Functions | API calls | Used by |
 |---|---|---|---|---|---|---|---|
 | `AuthProvider` / `useAuth` | `context/AuthContext.jsx` | Global `{user, token, role}`, saved in localStorage | `children` | `auth` | `login(token,user)`, `logout()` | none | `main.jsx` |
-| `ProtectedRoute` | `components/ProtectedRoute.jsx` | Guard: no token → `/`; wrong role → `/my-appointments` | `children`, `role?` | none | – | none | `App.jsx` |
+| `ProtectedRoute` | `components/ProtectedRoute.jsx` | Guard: no token → `/`; wrong role → that role's home via `homePathFor` (patient → `/my-appointments`) | `children`, `role?` | none | – | none | `App.jsx` |
 | `NavBar` | `components/NavBar.jsx` | Links (`Link`, no reload) by role, logout | none | none | `handleLogout` | none | `App.jsx` |
 | `AppointmentCard` | `components/AppointmentCard.jsx` | Display one appointment | `appointmentNo, doctorName, date, timeSlot, visitType, status, fee, onCancel` | none | `formatDate` | **none** (presentational) | `MyAppointmentsPage` |
 | `LoginPage` | `pages/LoginPage.jsx` | Login / register toggle | none | `mode, form, message, submitting` | `handleChange`, `handleSubmit` | `POST /auth/login`, `POST /auth/register` | `App.jsx` |
 | `BookAppointmentPage` | `pages/BookAppointmentPage.jsx` | Booking form, live fee | none | `doctors, loadingDoctors, doctorId, date, timeSlot, visitType, result, submitting` | `handleSubmit` | `GET /doctors`, `POST /appointments` | `App.jsx` |
 | `MyAppointmentsPage` | `pages/MyAppointmentsPage.jsx` | List, filter, cancel | none | `appointments, loading, error, actionError, statusFilter, typeFilter` | `handleCancel`, `handleUnauthorized` | `GET /appointments/my`, `PATCH /appointments/:id/cancel` | `App.jsx` |
+| `AdminNotice` | `pages/AdminNotice.jsx` | Static notice: admin role has no features | none | none | – | none | `App.jsx` (route `/admin`, `role="admin"`) |
 | `DoctorPanel` | `pages/DoctorPanel.jsx` | Heading + placeholder | none | none | – | none | `App.jsx` via `React.lazy` |
 
 **Props flow:** `MyAppointmentsPage` owns the data and passes each field plus `handleCancel` down as `onCancel`. The card calls `onCancel(appointmentNo)` (an event travels **up**), the page finds the `_id`, calls the API and updates its own state (data travels **down** again).
@@ -315,6 +317,7 @@ There is no link between a doctor-role `User` and a `Doctor` document (the paper
 | Emit the event without `await` | Response must not wait for reminder | `await` the listener | would add 2 s to the API |
 | Seed script creates doctor/admin users | Register must ignore `role` | Allow role in register | privilege escalation |
 | Plain CSS, one stylesheet | Small app, native CSS preferred | CSS modules/Tailwind | not needed |
+| Extra `/admin` notice page; wrong-role redirects use `homePathFor(role)` | Paper defines an admin role but no admin features, so an admin landed on a patient page and saw a misleading error | Leave admin on `/my-appointments`; or redirect all wrong roles to `/my-appointments` | Misleading error; and a role check there would redirect admin to itself forever |
 | Any doctor-role user can update any doctor/appointment | Schemas have no User↔Doctor link | Add `userId` to Doctor | not in the paper's entity list |
 | Status endpoint accepts optional `{status}` | Paper says "next status" *and* "backward or skipped move returns 400" | Only auto-advance | skip/backward couldn't be tested |
 
@@ -361,7 +364,7 @@ Demo logins (password `password123`): patient@medislot.com, doctor@medislot.com,
 7. **Why is `AppointmentCard` presentational?** Same card is reusable and testable; the page owns data and side effects.
 8. **How does `ProtectedRoute` work?** Reads `token` from context; if missing returns `<Navigate to="/" />`; with `role` prop it also checks `role`; otherwise renders children.
 9. **What does `React.lazy` do and how do you prove it?** It loads a component with a dynamic `import()` only when first rendered. `npm run build` shows a separate `DoctorPanel-*.js` file and the Network tab shows it downloading only on `/doctor`.
-10. **Did lazy loading reduce the main bundle?** No (268.25 → 269.96 kB) because the panel is tiny; it only matters for large components.
+10. **Did lazy loading reduce the main bundle?** No (268.76 → 270.36 kB) because the panel is tiny; it only matters for large components.
 11. **Why `Link` instead of `<a>`?** `Link` changes the URL with the History API without a full page reload.
 12. **How does authentication work?** Login verifies the bcrypt hash and signs a JWT `{id, role}` valid 1 h. The client sends it as `Authorization: Bearer`. `authGuard` verifies the signature and expiry.
 13. **bcrypt vs encryption?** bcrypt is a one-way salted hash; you can only compare, not decrypt. `select:false` also keeps it out of queries.
@@ -394,7 +397,7 @@ Demo logins (password `password123`): patient@medislot.com, doctor@medislot.com,
 - **Bundle:** main bundle did not get smaller with lazy loading (explained in README §6).
 - **Doctor ↔ Doctor document link:** none (per the paper's schemas), so any doctor-role user can manage any doctor/appointment.
 - **DoctorPanel** is only a heading + placeholder (as required); there is no UI calling `PATCH .../status` or `PATCH /doctors/:id`. Those endpoints were tested with curl only.
-- **Admin role** exists in the schema but has no features (none requested).
+- **Admin role** exists in the schema but has no features (none requested). Admin login lands on `/admin`, a notice page saying so. This page and route are an addition beyond the paper's route table. A non-patient who opens `/my-appointments` by URL sees "This page is for patient accounts only." (the API returns 403).
 - **Race condition** in the slot check remains (see §6/§9 and README §9); no unique partial index was added.
 - **Tests:** no automated test suite. I manually tested every endpoint with `curl` (success + 400/401/403/404/409 paths, status flow, cache MISS/HIT/invalidation) and the UI with a headless Chromium run (login, protected redirects, booking, duplicate-slot error, filters, cancel with no re-fetch, 401 logout, lazy chunk only loading for doctors, mobile width). Real Postman/Thunder Client runs were not done.
 - **Environment:** needs a running MongoDB; JWT secret in `.env` is a dev value; `bcrypt` is a native module (installed fine on Windows/Node 24).
